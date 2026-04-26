@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sabak PDF Agent — Flashcard Generator</title>
+    <meta name="description" content="AI-powered flashcard generation tool for Sabak education platform">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+
+<body>
+    <div class="app">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-top-row">
+                <div class="header-brand">
+                    <div class="logo">S</div>
+                    <div>
+                        <h1>Sabak PDF Agent</h1>
+                        <p class="subtitle">AI-Powered Flashcard Generator</p>
+                    </div>
+                </div>
+                <button class="btn btn-saved" id="btn-saved" type="button">
+                    📚 <span>Saved</span>
+                    <span class="saved-badge hidden" id="saved-badge">0</span>
+                </button>
+            </div>
+            <div class="step-indicator">
+                <div class="step active" id="step-dot-1"><span>1</span> Upload</div>
+                <div class="step-line"></div>
+                <div class="step" id="step-dot-2"><span>2</span> Topics</div>
+                <div class="step-line"></div>
+                <div class="step" id="step-dot-3"><span>3</span> Cards</div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main">
+            <!-- STEP 1: Upload & Configure -->
+            <section class="card step-section active" id="step-1">
+                <div class="card-header">
+                    <h2>📄 Upload Chapter PDF</h2>
+                    <p>Upload a chapter PDF and configure the metadata for your flashcards.</p>
+                </div>
+
+                <div class="card-body">
+                    <!-- PDF Upload Zone -->
+                    <div class="upload-zone" id="upload-zone">
+                        <div class="upload-icon">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                <polyline points="17 8 12 3 7 8" />
+                                <line x1="12" y1="3" x2="12" y2="15" />
+                            </svg>
+                        </div>
+                        <p class="upload-text">Drag & drop your PDF here, or <label for="file-input"
+                                class="upload-link">browse</label></p>
+                        <p class="upload-hint">Supports single PDF files</p>
+                        <input type="file" id="file-input" accept=".pdf" hidden>
+                    </div>
+
+                    <!-- File info (shown after upload) -->
+                    <div class="file-info hidden" id="file-info">
+                        <div class="file-info-icon">📄</div>
+                        <div class="file-info-details">
+                            <span class="file-name" id="file-name"></span>
+                            <span class="file-meta" id="file-meta"></span>
+                        </div>
+                        <button class="btn-icon" id="file-remove" title="Remove file">✕</button>
+                    </div>
+
+                    <!-- Metadata Fields -->
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="input-level">Level</label>
+                            <input type="text" id="input-level" placeholder="e.g., A Levels, O Levels, IGCSE">
+                        </div>
+                        <div class="form-group">
+                            <label for="input-subject">Subject</label>
+                            <input type="text" id="input-subject" placeholder="e.g., AP Biology, Chemistry">
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="input-chapter">Chapter</label>
+                            <input type="text" id="input-chapter" placeholder="e.g., Acellular Life, The Cell Cycle">
+                        </div>
+                    </div>
+
+                    <!-- Topics to Ignore -->
+                    <div class="form-group full-width">
+                        <label for="input-ignore">
+                            Topics to Ignore <span class="label-hint">(optional)</span>
+                        </label>
+                        <textarea id="input-ignore" rows="3"
+                            placeholder="e.g., Ignore table of contents, preface, acknowledgements, revision history..."></textarea>
+                    </div>
+                </div>
+
+                <div class="card-footer">
+                    <button class="btn btn-ghost" id="btn-system-prompt" type="button">
+                        ⚙ System Prompt
+                    </button>
+                    <button class="btn btn-primary" id="btn-extract" disabled>
+                        <span class="btn-text">Extract Topics</span>
+                        <span class="btn-loader hidden"></span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- STEP 2: Review Topics -->
+            <section class="card step-section" id="step-2">
+                <div class="card-header">
+                    <h2>📋 Review Topics</h2>
+                    <p>Edit topic names, adjust card counts, or add/remove topics before generating flashcards.</p>
+                </div>
+
+                <div class="card-body">
+                    <div class="topics-summary" id="topics-summary"></div>
+                    <div class="topics-table-wrap">
+                        <table class="topics-table" id="topics-table">
+                            <thead>
+                                <tr>
+                                    <th class="col-drag"></th>
+                                    <th class="col-num">#</th>
+                                    <th class="col-topic">Topic</th>
+                                    <th class="col-cards">Est. Cards</th>
+                                    <th class="col-actions">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="topics-tbody"></tbody>
+                        </table>
+                    </div>
+                    <button class="btn btn-outline" id="btn-add-topic">
+                        + Add Topic
+                    </button>
+                </div>
+
+                <div class="card-footer">
+                    <button class="btn btn-ghost" id="btn-back-1">← Back</button>
+                    <button class="btn btn-primary" id="btn-generate">
+                        <span class="btn-text">Generate Flashcards</span>
+                        <span class="btn-loader hidden"></span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- STEP 3: Results -->
+            <section class="card step-section" id="step-3">
+                <div class="card-header">
+                    <h2>✨ Generated Flashcards</h2>
+                    <p>Review the generated flashcards below. You can download the JSON file for import into the CMS.
+                    </p>
+                </div>
+
+                <div class="card-body">
+                    <div class="results-stats" id="results-stats"></div>
+                    <div class="flashcard-preview" id="flashcard-preview"></div>
+                </div>
+
+                <div class="card-footer">
+                    <button class="btn btn-ghost" id="btn-start-over">← Start Over</button>
+                    <div style="display:flex;gap:10px">
+                        <button class="btn btn-ghost" id="btn-save-to-db"
+                            style="border-color:rgba(52,211,153,0.3);color:var(--success)">
+                            💾 Save to Library
+                        </button>
+                        <button class="btn btn-primary" id="btn-download">
+                            ⬇ Download JSON
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- System Prompt Side Panel -->
+        <div class="sp-backdrop hidden" id="sp-backdrop"></div>
+        <aside class="sp-panel hidden" id="sp-panel">
+            <div class="sp-header">
+                <div>
+                    <h3>⚙ System Prompt</h3>
+                    <p class="sp-subtitle">Global instructions for both topic extraction and flashcard generation.</p>
+                </div>
+                <button class="sp-close" id="sp-close" title="Close">✕</button>
+            </div>
+            <div class="sp-body">
+                <textarea id="input-system-prompt" class="sp-textarea" spellcheck="false"
+                    placeholder="Paste your system prompt here..."></textarea>
+            </div>
+            <div class="sp-footer">
+                <span class="sp-char-count" id="sp-char-count">0 chars</span>
+                <button class="btn btn-primary btn-sm" id="sp-save">Save &amp; Close</button>
+            </div>
+        </aside>
+
+        <!-- Saved Chapters Side Panel -->
+        <div class="sc-backdrop hidden" id="sc-backdrop"></div>
+        <aside class="sp-panel sc-panel hidden" id="sc-panel">
+            <div class="sp-header">
+                <div>
+                    <h3>📚 Saved Chapters</h3>
+                    <p class="sp-subtitle">Your generated flashcards, saved and ready to edit or download.</p>
+                </div>
+                <button class="sp-close" id="sc-close" title="Close">✕</button>
+            </div>
+            <div class="sc-body">
+                <div class="sc-list" id="sc-list">
+                    <!-- Chapters loaded dynamically -->
+                </div>
+                <div class="sc-empty hidden" id="sc-empty">
+                    <div class="sc-empty-icon">📭</div>
+                    <p>No saved chapters yet</p>
+                    <p class="sc-empty-hint">Generate flashcards and they'll be saved here automatically.</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Loading Overlay -->
+        <div class="overlay hidden" id="overlay">
+            <div class="overlay-content">
+                <div class="spinner"></div>
+                <p class="overlay-text" id="overlay-text">Processing...</p>
+                <p class="overlay-hint" id="overlay-hint">This may take a minute depending on chapter length.</p>
+            </div>
+        </div>
+
+        <!-- Toast Notifications -->
+        <div class="toast-container" id="toast-container"></div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+
+</html>
